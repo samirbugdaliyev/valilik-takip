@@ -1,0 +1,28 @@
+name: Valilik takibi
+on:
+  schedule:
+    # İstanbul saatiyle 05:00–08:59 ve 15:00–00:59 arası, 10 dakikada bir (GitHub saatleri UTC'dir)
+    - cron: "*/10 2-5,12-21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+concurrency: { group: takip, cancel-in-progress: false }
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://sevgianaokulu.com.tr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node takip.mjs
+      - name: Görülen açıklamaları kaydet
+        run: |
+          if [ -n "$(git status --porcelain gorulen.json)" ]; then
+            git config user.name "valilik-takip"
+            git config user.email "actions@users.noreply.github.com"
+            git add gorulen.json && git commit -m "Görülen açıklamalar güncellendi" && git push
+          fi
